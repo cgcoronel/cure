@@ -1,0 +1,25 @@
+#!/bin/zsh
+
+### Compile modules' zsh scripts (file.zwc next to each file) so they load faster.
+### zsh only uses a .zwc that is newer than its source, so a stale one is ignored.
+
+# Compile the scripts of one module directory.
+cure_compile_module() {
+    setopt localoptions extendedglob
+    local file first_line
+    local -a files=(
+        "$1"/**/*.(zsh|zsh-theme)~*/(test|tests|spec)/*(N.)
+        "$1"/**/^*.*~*/(test|tests|spec)/*(N.)
+    )
+
+    for file in $files; do
+        # Extensionless files are compiled only when their first line says they are zsh.
+        if [[ "${file:t}" != *.* ]]; then
+            read -r first_line < "$file"
+            [[ "$first_line" == (\#!*zsh*|*ft=zsh*|*mode:\ sh*) ]] || continue
+        fi
+        if [[ ! -s "$file.zwc" || "$file" -nt "$file.zwc" ]]; then
+            zcompile -R "$file" 2>/dev/null
+        fi
+    done
+}

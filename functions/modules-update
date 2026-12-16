@@ -3,13 +3,16 @@
 ### Update modules.
 
 if [[ -d "$target_dir" ]]; then
-    for repo init_file in "${(@kv)plugins}"; do
+    for repo in "${plugin_repos[@]}"; do
         repo_path="$target_dir/$repo"
         if [[ -d "$repo_path" ]]; then
             echo "Updating $repo"
             (cd "$repo_path" && git pull --quiet --ff --rebase --autostash)
+            cure_compile_module "$repo_path"
         fi
     done
+    # Rebuild the completion dump so updated plugins' completions are picked up.
+    rm -f "${ZDOTDIR:-$HOME}/.zcompdump" "${ZDOTDIR:-$HOME}/.zcompdump.zwc"
     source "${CURE_HOME}/init.zsh"
 else
     echo "Cure directory not found: $target_dir"

@@ -1,6 +1,6 @@
 #!/bin/zsh
 
-VERSION="1.2.0"
+VERSION="1.3.0"
 
 target_dir="${CURE_HOME}/modules"
 func_dir="${CURE_HOME}/functions"
@@ -11,11 +11,40 @@ if [[ ! -d "$target_dir" ]]; then
     source "${func_dir}/modules-init"
 fi
 
-typeset -A plugins
+# Ordered arrays, not an associative one: plugins load in the order of .modules.
+plugin_repos=()
+plugin_inits=()
 
 while IFS=' ' read -r key value; do
-    [[ -n "$key" && "$key" != \#* ]] && plugins[$key]=$value
+    [[ -n "$key" && "$key" != \#* ]] || continue
+    plugin_repos+=("$key")
+    plugin_inits+=("$value")
 done < "${CURE_HOME}/.modules"
+
+# compinit must run after every completion plugin has extended fpath, and
+# before syntax highlighting, which has to wrap the widgets compinit defines.
+cure_compinit_done=0
+cure_compinit() {
+    (( cure_compinit_done )) && return
+    cure_compinit_done=1
+
+    local dump="${ZDOTDIR:-$HOME}/.zcompdump"
+    local -a fresh_dump=( "$dump"(N.mh-24) )
+
+    # The full check (new completions, insecure directories) costs most of
+    # compinit's time: run it at most once a day and trust the dump otherwise.
+    autoload -Uz compinit
+    if (( ${#fresh_dump} )); then
+        compinit -C -d "$dump"
+    else
+        compinit -d "$dump"
+    fi
+
+    # A compiled dump loads faster; compile it in the background when it changes.
+    if [[ -s "$dump" && ( ! -s "$dump.zwc" || "$dump" -nt "$dump.zwc" ) ]]; then
+        zcompile "$dump" &!
+    fi
+}
 
 fpath=(
      "$target_dir/zimfw/git-info/functions"
@@ -24,7 +53,12 @@ fpath=(
 
 autoload -Uz -- mkcd mkpw coalesce git-action git-info
 
-for repo init_file in ${(kv)plugins}; do
+source "${func_dir}/modules-compile"
+modules_to_compile=()
+
+for (( i = 1; i <= ${#plugin_repos}; i++ )); do
+    repo="${plugin_repos[i]}"
+    init_file="${plugin_inits[i]}"
     repo_dir="${target_dir}/${repo}"
 
     if [[ ! -d "$repo_dir" ]]; then
@@ -33,9 +67,21 @@ for repo init_file in ${(kv)plugins}; do
     fi
 
     if [[ -n "$init_file" && -f "${repo_dir}/${init_file}" ]]; then
+        [[ "$repo" == *syntax-highlighting ]] && cure_compinit
         source "${repo_dir}/${init_file}"
+
+        if [[ ! -s "${repo_dir}/${init_file}.zwc" || "${repo_dir}/${init_file}" -nt "${repo_dir}/${init_file}.zwc" ]]; then
+            modules_to_compile+=("$repo_dir")
+        fi
     fi
 done
+
+# New or updated modules are compiled in the background, ready for the next shell.
+if (( ${#modules_to_compile} )); then
+    ( for repo_dir in $modules_to_compile; do cure_compile_module "$repo_dir"; done ) &!
+fi
+
+cure_compinit
 
 source "${func_dir}/cure-help"
 
