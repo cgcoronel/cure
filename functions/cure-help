@@ -2,6 +2,23 @@
 
 ### Cure help.
 
+# Replace the shell with a new one: sourcing init.zsh again would load every
+# plugin on top of the ones already loaded.
+cure_restart_shell() {
+    # A new shell can't reach the jobs of this one: fg would not find them.
+    if (( ${#jobstates} )); then
+        echo "Cure: this shell has jobs, so it was not restarted. Open a new terminal to load the changes." >&2
+        return 0
+    fi
+
+    echo "Restarting the shell..."
+    if [[ -o login ]]; then
+        exec zsh -l
+    else
+        exec zsh
+    fi
+}
+
 function cure() {
     local repo repo_path answer
 
@@ -10,16 +27,16 @@ function cure() {
             echo "Cure version: $CURE_VERSION" 
             ;;
         "update")
-            source "$func_dir/modules-update" 
+            source "$cure_functions_dir/modules-update" 
             ;;
         "upgrade")
             if [[ -d "$CURE_HOME" ]]; then
-                git -C "$CURE_HOME" pull --quiet --ff --rebase --autostash
+                if ! git -C "$CURE_HOME" pull --quiet --ff --rebase --autostash; then
+                    echo "Cure: self-update failed." >&2
+                    return 1
+                fi
                 echo "Cure self-update complete."
-
-                source "${CURE_HOME}/init.zsh"
-
-                cure version
+                cure_restart_shell
             else
                 echo "CURE_HOME directory not found: $CURE_HOME"
             fi

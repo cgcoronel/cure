@@ -1,69 +1,19 @@
-# cure 
+# Cure
 
-[![MIT License](https://img.shields.io/badge/license-MIT-007EC7.svg)](/LICENSE)
 ![version](https://img.shields.io/badge/version-v1.3.0-df5e88)
 
-<img align="right"
-     height="80"
-     alt="Cure Logo"
-     src="https://github.com/cgcoronel/cure/blob/main/images/logo.png">
+<img align="right" height="80" alt="Cure logo" src="images/logo.png">
 
-**Cure** is a plugin manager for your Zsh terminal.
+**Cure** is a small plugin manager for Zsh. It installs plugins from GitHub, loads them in the order you choose, and comes with a prompt, completions, autosuggestions, and syntax highlighting already set up.
 
-## Usage
-Put the following code in your .zshrc file and restart your terminal.
+## Requirements
 
-```zsh
-CURE_HOME=${ZDOTDIR:-${HOME}}/.cure
+- Zsh
+- Git
 
-if [ ! -d "$CURE_HOME" ]; then
-  git clone https://github.com/cgcoronel/cure "$CURE_HOME"
-fi
+## Installation
 
-source ${CURE_HOME}/init.zsh
-```
-
-## Getting Updates
-To update Cure, you should execute the following command:
-
-```zsh
-~
-% cure upgrade
-```
-
-To update all your plugins, execute the following command:
-
-```zsh
-~
-% cure update 
-```
-
-## Add new plugins
-To add new plugins to Cure, you need to edit the .cure/.modules file and include them by specifying the repository and the startup script. Then, to load them, you need to restart your terminal.
-
-Here are some examples:
-
-```zsh
-# Modules
-
-zimfw/environment init.zsh
-zimfw/asciiship asciiship.zsh-theme
-zimfw/git-info init.zsh
-zimfw/input init.zsh 
-```
-
-
-## Uninstalling Cure
-And finally, to uninstall Cure, you should execute the following steps:
-
-First, execute the following command:
-
-```zsh
-~
-% cure uninstall
-```
-
-And then, remove the following block of code from your .zshrc.
+Add this to your `.zshrc` and open a new terminal:
 
 ```zsh
 CURE_HOME=${ZDOTDIR:-${HOME}}/.cure
@@ -75,23 +25,80 @@ fi
 source ${CURE_HOME}/init.zsh
 ```
 
+The first shell downloads Cure and its default plugins, so it takes longer to open.
 
+If another tool adds completions through `fpath`, such as Homebrew, set that up **before** this block. Cure runs `compinit` for you, so you don't need to call it in your `.zshrc`.
 
-## Some features
+## Commands
+
+| Command          | What it does                                                |
+|------------------|-------------------------------------------------------------|
+| `cure update`    | Updates every plugin and restarts the shell                 |
+| `cure upgrade`   | Updates Cure itself and restarts the shell                  |
+| `cure version`   | Shows the installed version                                 |
+| `cure uninstall` | Deletes Cure and its plugins, after asking for confirmation |
+
+Restarting replaces the current shell, so variables and functions you defined by hand in that session are lost. If the shell has suspended or background jobs, Cure updates but doesn't restart it: open a new terminal to load the changes.
+
+If an update fails, Cure says what failed; when nothing could be updated, the shell isn't restarted.
+
+## Plugins
+
+### Included by default
+
+| Plugin | What it adds |
+|--------|--------------|
+| [zimfw/environment](https://github.com/zimfw/environment) | Zsh options |
+| [zimfw/asciiship](https://github.com/zimfw/asciiship) | Prompt |
+| [zimfw/git-info](https://github.com/zimfw/git-info) | Git information for the prompt |
+| [zimfw/input](https://github.com/zimfw/input) | Key bindings |
+| [zsh-users/zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) | Suggestions as you type |
+| [zsh-users/zsh-completions](https://github.com/zsh-users/zsh-completions) | More completions |
+| [zdharma-continuum/fast-syntax-highlighting](https://github.com/zdharma-continuum/fast-syntax-highlighting) | Syntax highlighting |
+| [zsh-users/zsh-history-substring-search](https://github.com/zsh-users/zsh-history-substring-search) | Up and down search the history for what you already typed |
+
+### Add a plugin
+
+Plugins are listed in `$CURE_HOME/.modules`, one per line: the GitHub repository, a space, and the file to load.
+
+```zsh
+# <owner>/<repository> <file to load>
+zsh-users/zsh-autosuggestions zsh-autosuggestions.zsh
+```
+
+Open a new terminal to install and load it. Lines that start with `#` are ignored.
+
+Plugins load from top to bottom. Put the ones that add completions **above** the syntax highlighting plugin, because Cure runs `compinit` just before loading it.
+
+### Remove a plugin
+
+Delete its line from `.modules` and open a new terminal. To free the disk space too, delete its folder, `$CURE_HOME/modules/<owner>/<repository>`.
+
+## Troubleshooting
+
+**`Cure: could not install '<plugin>'`**: check your connection and the repository name in `.modules`. Cure tries again each time you open a shell.
+
+**A new completion doesn't show up**: Cure does the full completion check at most once a day. To force it, delete the cache and open a new terminal:
+
+```zsh
+rm -f "${ZDOTDIR:-$HOME}"/.zcompdump{,.zwc}
+```
+
+## Uninstalling
+
+1. Run `cure uninstall`.
+2. Remove the [installation block](#installation) from your `.zshrc`.
+
+## Screenshots
 
 ### Prompt
 
-<img src="https://github.com/cgcoronel/cure/blob/main/images/prompt.jpeg">
+<img alt="Prompt" src="images/prompt.jpeg">
 
 ### Autocompletion
 
-<img src="https://github.com/cgcoronel/cure/blob/main/images/autocomplete.jpeg">
+<img alt="Autocompletion" src="images/autocomplete.jpeg">
 
 ### Syntax highlighting
 
-<img src="https://github.com/cgcoronel/cure/blob/main/images/syntax-highlighting.jpeg">
-
-
-
-
-
+<img alt="Syntax highlighting" src="images/syntax-highlighting.jpeg">

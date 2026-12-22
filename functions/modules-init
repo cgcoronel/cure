@@ -2,9 +2,9 @@
 
 ### Initialize default modules.
 
-modules_file="$CURE_HOME/.modules"
+cure_modules_file="$CURE_HOME/.modules"
 
-cat > "$modules_file" <<- 'EOF'
+cat > "$cure_modules_file" <<- 'EOF'
 # Modules
 
 zimfw/environment init.zsh
