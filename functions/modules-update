@@ -31,5 +31,4 @@ fi
 
 # Rebuild the completion dump so updated plugins' completions are picked up.
 rm -f "${ZDOTDIR:-$HOME}/.zcompdump" "${ZDOTDIR:-$HOME}/.zcompdump.zwc"
-echo "Restarting the shell..."
 cure_restart_shell

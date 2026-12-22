@@ -38,7 +38,9 @@ If another tool adds completions through `fpath`, such as Homebrew, set that up 
 | `cure version`   | Shows the installed version                                 |
 | `cure uninstall` | Deletes Cure and its plugins, after asking for confirmation |
 
-Restarting replaces the current shell, so variables and functions you defined by hand in that session are lost. If an update fails, Cure says what failed; when nothing could be updated, the shell isn't restarted.
+Restarting replaces the current shell, so variables and functions you defined by hand in that session are lost. If the shell has suspended or background jobs, Cure updates but doesn't restart it: open a new terminal to load the changes.
+
+If an update fails, Cure says what failed; when nothing could be updated, the shell isn't restarted.
 
 ## Plugins
 
