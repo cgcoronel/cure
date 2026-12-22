@@ -1,0 +1,34 @@
+#!/bin/zsh
+
+### Make the prompt call the real git on macOS.
+### /usr/bin/git is a launcher that looks up the real binary on every call, and
+### git-info calls git several times per prompt.
+
+cure_prompt_git() {
+    emulate -L zsh
+    setopt noaliases
+
+    # Another git, such as Homebrew's, is already the real binary.
+    [[ "$OSTYPE" == darwin* && "$(whence -p git)" == /usr/bin/git ]] || return 0
+
+    # The directories xcode-select uses, checked without running it.
+    local dir git_bin name
+    for dir in "$DEVELOPER_DIR" /var/db/xcode_select_link \
+        /Library/Developer/CommandLineTools /Applications/Xcode.app/Contents/Developer; do
+        [[ -n "$dir" && -x "$dir/usr/bin/git" ]] || continue
+        git_bin="${dir:A}/usr/bin/git"
+        break
+    done
+    [[ -n "$git_bin" ]] || return 0
+
+    # Only these functions change: PATH and the git you type stay as they are.
+    for name in git-info git-action; do
+        # Load its code now; this fails if it is already loaded, which is fine.
+        autoload -Uz +X "$name" 2>/dev/null
+        [[ "${functions[$name]}" == *"command git "* ]] || continue
+        functions[$name]="${functions[$name]//command git /${(q)git_bin} }"
+    done
+}
+
+cure_prompt_git
+unfunction cure_prompt_git

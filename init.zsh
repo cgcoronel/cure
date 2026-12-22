@@ -98,6 +98,7 @@ if (( ${+functions[history-substring-search-up]} )); then
     bindkey '^[OB' history-substring-search-down
 fi
 
+source "${cure_functions_dir}/prompt-git"
 source "${cure_functions_dir}/cure-help"
 
 # Loop variables: this file is sourced, so they would stay in the user's shell.
