@@ -2,19 +2,34 @@
 
 ### Update modules.
 
-if [[ -d "$target_dir" ]]; then
-    for repo in "${plugin_repos[@]}"; do
-        repo_path="$target_dir/$repo"
-        if [[ -d "$repo_path" ]]; then
-            echo "Updating $repo"
-            (cd "$repo_path" && git pull --quiet --ff --rebase --autostash)
-            cure_compile_module "$repo_path"
-        fi
-    done
-    # Rebuild the completion dump so updated plugins' completions are picked up.
-    rm -f "${ZDOTDIR:-$HOME}/.zcompdump" "${ZDOTDIR:-$HOME}/.zcompdump.zwc"
-    source "${CURE_HOME}/init.zsh"
-else
-    echo "Cure directory not found: $target_dir"
+if [[ ! -d "$cure_modules_dir" ]]; then
+    echo "Cure directory not found: $cure_modules_dir" >&2
+    return 1
 fi
 
+local updated=0
+local -a failed=()
+
+for repo in "${cure_plugin_repos[@]}"; do
+    repo_path="$cure_modules_dir/$repo"
+    if [[ -d "$repo_path" ]]; then
+        echo "Updating $repo"
+        if git -C "$repo_path" pull --quiet --ff --rebase --autostash; then
+            cure_compile_module "$repo_path"
+            (( ++updated ))
+        else
+            failed+=("$repo")
+        fi
+    fi
+done
+
+if (( ${#failed} )); then
+    echo "Cure: could not update: ${(j:, :)failed}" >&2
+fi
+
+(( updated )) || return 1
+
+# Rebuild the completion dump so updated plugins' completions are picked up.
+rm -f "${ZDOTDIR:-$HOME}/.zcompdump" "${ZDOTDIR:-$HOME}/.zcompdump.zwc"
+echo "Restarting the shell..."
+cure_restart_shell
