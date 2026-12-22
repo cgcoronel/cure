@@ -1,6 +1,6 @@
 #!/bin/zsh
 
-VERSION="1.3.0"
+CURE_VERSION="1.3.0"
 
 target_dir="${CURE_HOME}/modules"
 func_dir="${CURE_HOME}/functions"
@@ -38,6 +38,9 @@ cure_compinit() {
         compinit -C -d "$dump"
     else
         compinit -d "$dump"
+        # compinit leaves an unchanged dump untouched: renew its date, or every
+        # shell after the first 24 hours would repeat the full check.
+        touch "$dump"
     fi
 
     # A compiled dump loads faster; compile it in the background when it changes.
@@ -51,7 +54,7 @@ fpath=(
      ${fpath}
 )
 
-autoload -Uz -- mkcd mkpw coalesce git-action git-info
+autoload -Uz -- coalesce git-action git-info
 
 source "${func_dir}/modules-compile"
 modules_to_compile=()
@@ -83,5 +86,16 @@ fi
 
 cure_compinit
 
+# Up and down search the history for what is already typed (both arrow encodings).
+if (( ${+functions[history-substring-search-up]} )); then
+    bindkey '^[[A' history-substring-search-up
+    bindkey '^[OA' history-substring-search-up
+    bindkey '^[[B' history-substring-search-down
+    bindkey '^[OB' history-substring-search-down
+fi
+
 source "${func_dir}/cure-help"
+
+# Loop variables: this file is sourced, so they would stay in the user's shell.
+unset i key value repo init_file repo_dir modules_to_compile
 

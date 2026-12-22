@@ -3,9 +3,11 @@
 ### Cure help.
 
 function cure() {
+    local repo repo_path answer
+
     case "$1" in
         "version")
-            echo "Cure version: $VERSION" 
+            echo "Cure version: $CURE_VERSION" 
             ;;
         "update")
             source "$func_dir/modules-update" 
@@ -23,8 +25,16 @@ function cure() {
             fi
             ;;
         "uninstall")
+            if [[ -z "$CURE_HOME" || ! -f "$CURE_HOME/init.zsh" ]]; then
+                echo "CURE_HOME directory not found: $CURE_HOME"
+                return 1
+            fi
+
+            read -r "answer?Delete $CURE_HOME? [y/N] "
+            [[ "$answer" == [yY] ]] || { echo "Cancelled."; return 1; }
+
             echo "Uninstalling Cure..."
-            sudo rm -rf "$CURE_HOME"
+            rm -rf "$CURE_HOME" || return 1
 
             echo "$CURE_HOME deleted."
             echo
